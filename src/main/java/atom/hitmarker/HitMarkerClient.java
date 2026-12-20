@@ -13,9 +13,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -84,12 +85,12 @@ public class HitMarkerClient implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(
                 VanillaHudElements.CROSSHAIR,
                 Identifier.fromNamespaceAndPath("hitmarker", "render_hitmarker"),
-                (graphics, tickCounter) -> {
+                graphics -> {
                     if (projectileHitTimer <= 0.0F) {
                         return;
                     }
 
-                    float smoothTimer = Math.max(0.0F, projectileHitTimer - 0.05F * tickCounter.getGameTimeDeltaPartialTick(false));
+                    float smoothTimer = Math.max(0.0F, projectileHitTimer - 0.05F * Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
                     float alpha = Math.min(1.0F, smoothTimer / FADE_DURATION);
                     int alphaByte = (int) (alpha * 255.0F) & 0xFF;
                     if (alphaByte <= 0) {
@@ -110,7 +111,7 @@ public class HitMarkerClient implements ClientModInitializer {
                     int x = (graphics.guiWidth() - width) / 2;
                     int y = (graphics.guiHeight() - height) / 2;
 
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, spriteToUse, x, y, width, height, color);
+                    graphics.blitSprite(GuiPipeline.TEXTURED, spriteToUse, x, y, width, height, color);
                 }
         );
 
@@ -154,7 +155,7 @@ public class HitMarkerClient implements ClientModInitializer {
     }
 
     private static SoundInstance playUiSound(Minecraft client, SoundEvent sound) {
-        SimpleSoundInstance instance = SimpleSoundInstance.forUI(sound, 1.0F, 1.0F);
+        SimpleSoundInstance instance = SimpleSoundInstance.forUI(Holder.direct(sound), 1.0F, 1.0F);
         client.getSoundManager().play(instance);
         return instance;
     }
